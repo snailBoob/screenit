@@ -1,5 +1,9 @@
+export function displaySymbol(exchange, symbol) {
+  return exchange === "okx" ? symbol.replace(/-SWAP$/, "") : symbol;
+}
 export const venueName = {
   binance: "Binance Futures",
+  okx: "OKX",
   hyperliquid: "Hyperliquid",
 };
 export const opName = {
@@ -45,6 +49,7 @@ export function visible(rows, s) {
       (r) =>
         (!q ||
           r.symbol.toLowerCase().includes(q) ||
+          displaySymbol(s.exchange,r.symbol).toLowerCase().includes(q) ||
           r.label?.toLowerCase().includes(q)) &&
         (!s.favoritesOnly || fav.has(`${s.exchange}:${r.symbol}`)) &&
         s.filters.every((c) => matches(r.metrics[c.metric], c)),

@@ -11,7 +11,7 @@ from . import providers as api
 from .metrics import number
 
 HOUR = 3600000
-EXCHANGE = {"binance": "binance_futures", "hyperliquid": "hyperliquid"}
+EXCHANGE = {"binance": "binance_futures", "okx":"okex_swap", "hyperliquid": "hyperliquid"}
 # Verified US-listed company instruments; index, ETF, leveraged and commodity
 # underlyings are not company caps. Profiles must also match ticker AND currency.
 EQUITIES = dict(
@@ -79,7 +79,7 @@ def contract_ids(venue, tickers):
     for r in tickers:
         if r.get("contract_type") != "perpetual":
             continue
-        symbol = r.get("symbol") if venue == "binance" else r.get("base")
+        symbol = r.get("base") if venue == "hyperliquid" else r.get("symbol")
         if not isinstance(symbol, str):
             continue
         symbol = symbol.upper()

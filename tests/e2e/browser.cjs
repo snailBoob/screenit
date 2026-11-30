@@ -58,6 +58,17 @@ async function tab(width, height) {
   let [ctx, p] = await tab(1440, 900);
   await p.getByRole("button", { name: "Chart BTCUSDT" }).waitFor();
   assert.equal(await p.locator("html").getAttribute("lang"), "en");
+  const chromeColor = () => p.locator('meta[name="theme-color"]').getAttribute('content');
+  assert.equal(await chromeColor(),'#07111f');
+  await p.locator('#theme').click();
+  await until(async () => await chromeColor()==='#ffffff','Light window color');
+  await p.emulateMedia({colorScheme:'dark'});
+  await p.locator('#theme').click();
+  await until(async () => await chromeColor()==='#07111f','System dark window color');
+  await p.emulateMedia({colorScheme:'light'});
+  await until(async () => await chromeColor()==='#ffffff','System light window color');
+  await p.locator('#theme').click();
+  await until(async () => await chromeColor()==='#07111f','Dark window color');
   assert.match(await p.locator('#asof').innerText(), /^Updated \d\d:\d\d:\d\d$/);
   const row = p
     .getByRole("row")
@@ -355,6 +366,32 @@ async function tab(width, height) {
   await p.reload();
   await p.getByRole('button',{name:'Chart BTC',exact:true}).waitFor();
   assert.equal(await p.getByRole('button',{name:'Chart xyz:NVDA'}).count(),0);
+  await p.locator('#filters').click();
+  await p.getByRole('switch',{name:'Apply filters'}).click();
+  await p.getByRole('switch',{name:'Sync',exact:true}).click();
+  await p.getByText('Managed on Binance',{exact:true}).waitFor();
+  assert.equal(await p.getByRole('button',{name:'Add Filter'}).count(),0);
+  await p.getByRole('button',{name:'Close',exact:true}).click();
+  await p.getByRole('button',{name:'Chart xyz:NVDA'}).waitFor();
+  await p.getByRole('combobox',{name:'Exchange'}).selectOption('okx');
+  for (const query of ['BTC-USDT','BTC-USDT-SWAP']) {
+    await p.locator('#search').fill(query);
+    await p.getByRole('button',{name:'Chart BTC-USDT',exact:true}).waitFor();
+  }
+  await p.locator('#search').fill('');
+  await p.locator('#filters').click();
+  await p.getByText('Managed on Binance',{exact:true}).waitFor();
+  assert.match(await p.locator('.filter-active').innerText(),/2/);
+  await p.getByRole('switch',{name:'Sync',exact:true}).click();
+  await p.getByRole('button',{name:'Add Filter'}).waitFor();
+  assert.equal(await p.locator('.filter-active').count(),0);
+  await p.getByRole('button',{name:'Close',exact:true}).click();
+  await p.getByRole('button',{name:'Chart ETH-USDT',exact:true}).waitFor();
+  await p.getByRole('combobox',{name:'Exchange'}).selectOption('hyperliquid');
+  await p.locator('#filters').click();
+  await p.locator('.filter-active').waitFor();
+  assert.match(await p.locator('.filter-active').innerText(),/4/);
+  await p.getByRole('button',{name:'Close',exact:true}).click();
   await p.getByRole('combobox',{name:'Exchange'}).selectOption('binance');
   await until(async () => (await read('settings')).settings.exchange==='binance','Binance selected');
   assert.equal((await read('settings')).settings.filters[0].value,2);

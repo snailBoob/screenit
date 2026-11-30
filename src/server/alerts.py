@@ -182,7 +182,8 @@ class Engine:
                     trigger = bool(truth and notes and (due if repeating else not fired))
                     if trigger:
                         name=rule['name'].strip() or 'Screenit Alert'
-                        msg = f"{symbol} — {notes}"
+                        label = symbol.removesuffix("-SWAP") if venue=="okx" else symbol
+                        msg = f"{label} — {notes}"
                         n = rule.get('ntfy')
                         destination = n['server'].rstrip('/') + '/' + n['topic'] if n else None
                         db.execute(

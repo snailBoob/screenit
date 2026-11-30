@@ -33,10 +33,11 @@ def owned(venue):
         key
         for cols in KEY.values()
         for k, key in cols.items()
-        if key != "volume:1d"
+        if (key != "volume:1d" or venue=="okx")
+        and not (venue=="okx" and (key in ("change:1d","changeUsd:1d") or k in ("trades","volumeDelta")))
         and not (venue == "binance" and key == "change:1d")
         and (
-            venue == "binance" or k not in ("volChange", "volChangeUsd", "volumeDelta")
+            venue != "hyperliquid" or k not in ("volChange", "volChangeUsd", "volumeDelta")
         )
     } | {"rvol"}
 
@@ -44,7 +45,8 @@ def owned(venue):
 class MinuteSeries:
     def __init__(self, venue):
         self.binance = venue == "binance"
-        self.size = DAY * (2 if self.binance else 1)
+        self.okx = venue == "okx"
+        self.size = DAY * (2 if self.binance or self.okx else 1)
         self.tags = array("q", [0]) * self.size  # epoch minute + 1; negative while open
         self.o, self.c, self.v, self.n, self.d = [
             array("d", [0]) * self.size for _ in range(5)
@@ -61,6 +63,7 @@ class MinuteSeries:
         old = self.tags[idx]
         new = minute + 1
         o, c, v, n = (bar[k] for k in ("o", "c", "v", "n"))
+        if self.okx: n = 0  # Unused accumulator: OKX candles do not report trade counts.
         d = bar.get("d") if self.binance else 0.0
         if (
             not all(
@@ -195,7 +198,7 @@ class MinuteSeries:
                     sxy,
                     paired,
                 )
-            if self.binance and i in PREV_ENDS:
+            if (self.binance or self.okx) and i in PREV_ENDS:
                 w, _ = PREV_ENDS[i]
                 self.prior[w] = max(0.0, vol - self.base[w][2])
 
@@ -243,10 +246,11 @@ class MinuteSeries:
             k = KEY[w]
             total = vol + self.v[j]
             out[k["change"]] = pct(c, first)
-            out[k["trades"]] = int(num + self.n[j])
+            if not self.okx: out[k["trades"]] = int(num + self.n[j])
             out[k["volume"]] = total
             if self.binance:
                 out[k["volumeDelta"]] = delta + self.d[j]
+            if self.binance or self.okx:
                 prev = self.prior.get(w)
                 if prev is not None:
                     out[k["volChangeUsd"]] = total - prev
@@ -262,7 +266,7 @@ class MinuteSeries:
                 if vx > 0 and vy > 0:
                     cor = (sxy + x * y - (sx + x) * (sy + y) / N) / sqrt(vx * vy)
                     out[k["correlation"]] = max(-1.0, min(1.0, cor))
-        daily = out.pop("volume:1d", 0)  # table uses the separate rolling venue ticker
+        daily = out.get("volume:1d", 0) if self.okx else out.pop("volume:1d", 0)
         if daily > 0:
             out["rvol"] = out["volume:5m"] * (DAY / 5) / daily
         self.result_key = key

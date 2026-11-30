@@ -22,6 +22,7 @@
         <button data-ex="binance">
           <svg aria-hidden="true"><use href="/icons.svg#binance" /></svg>
           Binance</button
+        ><button data-ex="okx"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M0 0h8v8H0zM16 0h8v8h-8zM8 8h8v8H8zM0 16h8v8H0zM16 16h8v8h-8z"/></svg>OKX</button
         ><button data-ex="hyperliquid">
           <svg aria-hidden="true"><use href="/icons.svg#hyper" /></svg>
           Hyperliquid
@@ -29,6 +30,7 @@
       </div>
       <select id="venue-select" aria-label="Exchange">
         <option value="binance">Binance</option>
+        <option value="okx">OKX</option>
         <option value="hyperliquid">Hyperliquid</option>
       </select>
       <button type="button" id="theme" aria-label="Switch theme" title="Switch theme"><svg aria-hidden="true"><use href="/icons.svg#theme-dark"/></svg></button>
@@ -85,7 +87,10 @@
       <dialog id="panel" aria-labelledby="panel-title">
         <div class="dialog-head">
           <h2 id="panel-title"></h2>
-          <button id="filter-switch" class="rule-toggle" role="switch" aria-label="Apply filters" aria-checked="true"></button>
+          <div class="filter-controls">
+            <span aria-hidden="true">⏻</span><button id="filter-switch" class="rule-toggle" role="switch" aria-label="Apply filters" aria-checked="true"></button>
+            <label for="filter-sync">Sync</label><button id="filter-sync" class="rule-toggle" role="switch" aria-label="Sync" aria-checked="false"></button>
+          </div>
           <button id="close" aria-label="Close">×</button>
         </div>
         <div id="panel-body"></div>
@@ -116,7 +121,7 @@
       <div class="status-details"><span id="saved" role="status"></span><span id="coverage"></span></div>
       <div class="footer-links">
         <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™ © 2025 TradingView, Inc.</a>
-        <a class="version" href="https://github.com/snailBoob/screenit/releases/latest" target="_blank" rel="noopener noreferrer" title="Latest Screenit release on GitHub">v1.1.8</a>
+        <a class="version" href="https://github.com/snailBoob/screenit/releases/latest" target="_blank" rel="noopener noreferrer" title="Latest Screenit release on GitHub">v1.2.0</a>
       </div>
     </footer>
     <div id="notice" role="status" aria-live="polite"></div>

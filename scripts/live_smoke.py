@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.markets import MarketFeed
+from src.contracts import EXCHANGES
 
 
 def main():
@@ -14,7 +15,7 @@ def main():
         feed = MarketFeed(data)
         try:
             with ThreadPoolExecutor(max_workers=2) as pool:
-                for s in pool.map(feed.refresh, ["binance", "hyperliquid"]):
+                for s in pool.map(feed.refresh, EXCHANGES):
                     venue = s["exchange"]
                     print(
                         f"{venue}: {s['status']}, {len(s['rows'])} contracts; {s['message']}"
@@ -28,7 +29,7 @@ def main():
                         assert any(":" in r["symbol"] for r in s["rows"]), (
                             "HIP-3 markets missing"
                         )
-            for v, sym in [("binance", "BTCUSDT"), ("hyperliquid", "BTC")]:
+            for v, sym in [("binance", "BTCUSDT"), ("okx","BTC-USDT-SWAP"), ("hyperliquid", "BTC")]:
                 bars = feed.candles(v, sym, "15m")
                 assert len(bars) >= 2 and bars[0]["t"] < bars[-1]["t"]
                 print(f"{sym}: {len(bars)} live candles")

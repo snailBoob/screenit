@@ -1,5 +1,6 @@
 import {
   api,
+  displaySymbol,
   fmt,
   metricTone,
   move,
@@ -54,7 +55,9 @@ function icon(name) {
 }
 const s = () => {
   const conf = w.value;
-  return conf.exchange === 'hyperliquid' ? {...conf, filters: conf.hyperliquidFilters, filtersEnabled: conf.hyperliquidFiltersEnabled} : conf;
+  if (conf.exchange === 'binance') return conf;
+  return {...conf, filters: conf.filterSync ? conf.filters : conf[conf.exchange+'Filters'],
+    filtersEnabled: conf[conf.exchange+'FiltersEnabled']};
 };
 const txt = (id, v) => {
   $(id).textContent = v;
@@ -96,14 +99,14 @@ function set(ch) {
     "favoritesOnly" in ch ||
     "filters" in ch ||
     "filtersEnabled" in ch ||
+    "filterSync" in ch ||
     "exchange" in ch
   )
     $(".table-scroll").scrollTop = 0;
-  if ('filters' in ch && s().exchange === 'hyperliquid') {
-    const {filters, ...rest} = ch;
-    w.set({...rest, hyperliquidFilters: filters});
-  } else if ('filtersEnabled' in ch && s().exchange === 'hyperliquid') {
-    w.set({hyperliquidFiltersEnabled: ch.filtersEnabled});
+  if ('filters' in ch && s().exchange !== 'binance') {
+    if (!s().filterSync) w.set({[s().exchange+'Filters']: ch.filters});
+  } else if ('filtersEnabled' in ch && s().exchange !== 'binance') {
+    w.set({[s().exchange+'FiltersEnabled']: ch.filtersEnabled});
   } else w.set(ch);
 }
 function follow(ex) {
@@ -329,7 +332,7 @@ function star(row, conf) {
           : [...s().favorites, id],
       }),
     "icon-btn star",
-    `Favorite ${row.symbol}`,
+    `Favorite ${displaySymbol(conf.exchange,row.symbol)}`,
   );
   b.append(icon("star"));
   b.setAttribute("aria-pressed", String(on));
@@ -372,7 +375,11 @@ function render() {
     list = snap?.rows || [],
     {rows:filtered,waiting} = displayRows(list, conf.filtersEnabled ? conf : {...conf, filters: []});
   const theme=conf.theme??'dark', effective=theme==='system'?(scheme.matches?'light':'dark'):theme;
-  if(document.documentElement.dataset.theme!==effective){document.documentElement.dataset.theme=effective;chart?.destroy();chart=null;}
+  if(document.documentElement.dataset.theme!==effective){
+    document.documentElement.dataset.theme=effective;
+    $('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    chart?.destroy();chart=null;
+  }
   const themeButton=$('#theme');
   if(themeButton.dataset.mode!==theme){themeButton.dataset.mode=theme;themeButton.querySelector('use').setAttribute('href',`/icons.svg#theme-${theme}`);}
   themeButton.title=`Theme: ${theme}. Switch to ${nextTheme[theme]}`;
@@ -389,6 +396,8 @@ function render() {
   $("#filter-count").hidden = !conf.filters.length;
   $("#filter-count").classList.toggle("paused", !conf.filtersEnabled);
   $("#filter-switch").setAttribute("aria-checked", String(conf.filtersEnabled));
+  $("#filter-sync").setAttribute("aria-checked", String(conf.filterSync));
+  dialogs?.refreshFilters();
   const hs = JSON.stringify([conf.exchange, conf.columns, conf.sort, conf.favoritesOnly]);
   if (hs !== lastUi) {
     lastUi = hs;
@@ -451,7 +460,7 @@ function render() {
     if (!row.cells.length) {
       row.dataset.instrument = id;
       const chartCell = el("td", null, "ctl"), starCell = el("td", null, "ctl");
-      const toggleButton = btn(null, toggle, "icon-btn", "Chart " + r.symbol);
+      const toggleButton = btn(null, toggle, "icon-btn", "Chart " + displaySymbol(venue,r.symbol));
       toggleButton.append(icon("chart"));
       chartCell.append(toggleButton);
       starCell.append(star(r, conf));
@@ -469,11 +478,12 @@ function render() {
       const td = el("td");
       if (k === "symbol") {
         td.className = "sym";
-        const b = btn(r.symbol, toggle, "", `Open ${r.symbol}`);
+        const label = displaySymbol(venue,r.symbol);
+        const b = btn(label, toggle, "", `Open ${label}`);
         b.setAttribute("aria-expanded", String(expanded === r.symbol));
-        const base = r.symbol
+        const base = label
           .replace(/^.*:/, "")
-          .replace(/(USDT|USDC|USD)$/, "");
+          .replace(/-?(USDT|USDC|USD)$/, "");
         const known = ["BTC", "ETH", "SOL"].includes(base);
         const badge = el(
           "span",
@@ -626,8 +636,7 @@ async function boot() {
     $("#columns").onclick = dialogs.columns;
     $("#open-alerts").onclick = dialogs.alerts;
     update();
-    const other = venue === 'binance' ? 'hyperliquid' : 'binance';
-    api('market?exchange=' + other).then(data => {
+    for (const other of cat.exchanges.filter(ex => ex !== venue)) api('market?exchange=' + other).then(data => {
       if (!data.rows?.length || venueSnapshots.has(other)) return;
       venueSnapshots.set(other, data);
       if (venue === other && snap.status === 'warming' && !snap.rows.length) {

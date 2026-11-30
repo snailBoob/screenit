@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.error import HTTPError
 
 from . import providers as api
+from . import okx
 from .rolling import DAY, MINUTE, MinuteSeries
 
 LOG = logging.getLogger(__name__)
@@ -21,7 +22,7 @@ class CandleFeed:
     def __init__(self, venue, stop, symbols):
         self.venue, self.stop, self.symbols = venue, stop, symbols
         self.bn = venue == "binance"
-        self.reference = "BTCUSDT" if self.bn else "BTC"
+        self.reference = {"binance":"BTCUSDT","okx":"BTC-USDT-SWAP","hyperliquid":"BTC"}[venue]
         self.lock = threading.RLock()
         self.books = {}
         self.ready = set()
@@ -50,7 +51,7 @@ class CandleFeed:
             if not series:
                 return 0, {}, 0
             at, m = series.metrics(now, btc)
-            if "trades:5m" in m:
+            if "volume:5m" in m:
                 self.ready.add(symbol)
             return at, m, min(at, btc.at) if btc else 0
 
@@ -112,7 +113,7 @@ class CandleFeed:
         cost = (
             (1 if limit < 100 else 2 if limit < 500 else 5 if limit <= 1000 else 10)
             if self.bn
-            else 20 + limit // 60
+            else (1 if self.venue == "okx" else 20 + limit // 60)
         )
         if not self.wait_budget(cost, "seed" if before is None else "deep"):
             return False
@@ -120,7 +121,7 @@ class CandleFeed:
         end = before if before is not None else at + 1
         try:
             bars = api.fetch_bars(self.venue, s, "1m", limit, before=end)
-            self.accept(s, [(b, b["t"] + MINUTE <= at) for b in bars], at)
+            self.accept(s, [(b, b.get("final", b["t"] + MINUTE <= at)) for b in bars], at)
             return bool(bars)
         except HTTPError as exc:
             if exc.code in (418, 429):
@@ -202,7 +203,7 @@ class CandleFeed:
             visited[s] = at
             with self.lock:
                 b = self.books.get(s)
-                length = 2 * DAY if self.bn else DAY
+                length = DAY if self.venue == "hyperliquid" else 2 * DAY
                 missing = next(
                     (
                         i
@@ -215,7 +216,7 @@ class CandleFeed:
                 continue
             # Fill the newest missing minutes first; individual pages stay within exchange limits.
             while missing > m - length and not self.stop.is_set():
-                n = min(1440, missing - (m - length))
+                n = min(100 if self.venue=="okx" else 1440, missing - (m - length))
                 end = (missing + 1) * MINUTE
                 if not self.backfill(s, n, end):
                     break
@@ -237,7 +238,7 @@ class CandleFeed:
                 url = (
                     "wss://fstream.binance.com/market/ws"
                     if self.bn
-                    else "wss://api.hyperliquid.xyz/ws"
+                    else okx.CANDLE_WS if self.venue=="okx" else "wss://api.hyperliquid.xyz/ws"
                 )
                 sock = create_connection(url, timeout=30, suppress_origin=True)
                 def subscribe(symbols, add):
@@ -257,6 +258,8 @@ class CandleFeed:
                         )
                         if self.stop.wait(0.2):
                             return
+                  elif self.venue=="okx":
+                    okx.subscribe(sock,symbols,("candle1m",),add)
                   else:
                     for s in symbols:
                         sock.send(
@@ -283,7 +286,9 @@ class CandleFeed:
                         check = time.monotonic() + 60
                     msg = json.loads(sock.recv())
                     stamp = api.now()
-                    if "code" in msg or msg.get("channel") == "error":
+                    if msg.get("event") == "notice":
+                        continue
+                    if "code" in msg or msg.get("channel") == "error" or msg.get("event")=="error":
                         raise ValueError("Subscription rejected")
                     if self.bn:
                         k = msg.get("k")
@@ -301,6 +306,15 @@ class CandleFeed:
                             v=float(k["q"]),
                             d=2 * float(k["Q"]) - float(k["q"]),
                         )
+                    elif self.venue=="okx":
+                        if msg.get("arg",{}).get("channel")!="candle1m":continue
+                        s=msg["arg"]["instId"]
+                        if s in known:
+                            for x in msg.get("data",[]):
+                                b=okx.bar(x)
+                                self.accept(s,[(b,b["final"])],stamp)
+                                previous[s]=b["t"]//MINUTE
+                        continue
                     else:
                         if msg.get("channel") != "candle":
                             continue
