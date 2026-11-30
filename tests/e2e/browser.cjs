@@ -58,6 +58,17 @@ async function tab(width, height) {
   let [ctx, p] = await tab(1440, 900);
   await p.getByRole("button", { name: "Chart BTCUSDT" }).waitFor();
   assert.equal(await p.locator("html").getAttribute("lang"), "en");
+  const chromeColor = () => p.locator('meta[name="theme-color"]').getAttribute('content');
+  assert.equal(await chromeColor(),'#07111f');
+  await p.locator('#theme').click();
+  await until(async () => await chromeColor()==='#ffffff','Light window color');
+  await p.emulateMedia({colorScheme:'dark'});
+  await p.locator('#theme').click();
+  await until(async () => await chromeColor()==='#07111f','System dark window color');
+  await p.emulateMedia({colorScheme:'light'});
+  await until(async () => await chromeColor()==='#ffffff','System light window color');
+  await p.locator('#theme').click();
+  await until(async () => await chromeColor()==='#07111f','Dark window color');
   assert.match(await p.locator('#asof').innerText(), /^Updated \d\d:\d\d:\d\d$/);
   const row = p
     .getByRole("row")
