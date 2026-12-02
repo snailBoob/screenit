@@ -36,7 +36,6 @@ export function panels(context) {
   };
   $("#close").onclick = () => dialog.close();
   $("#filter-switch").onclick = () => set({filtersEnabled: !s().filtersEnabled});
-  $("#filter-sync").onclick = () => set({filterSync: !s().filterSync});
   dialog.onclose = () => {
     for (const id of ["filters", "columns"])
       $("#" + id).setAttribute("aria-expanded", "false");
@@ -55,16 +54,9 @@ export function panels(context) {
     body.prepend(n);
     toast(e.message);
   };
-  // Refresh a read-only view live; preserve an editor's original revision
-  // so apply() can warn before overwriting another browser's changes.
-  const filterState = () => JSON.stringify([s().exchange,s().filterSync,
-    s().exchange !== 'binance' && s().filterSync ? s().filters : null]);
-  let shownFilters;
   function filters() {
     show("Filters", "filters");
-    shownFilters = filterState();
     const base = s().filters, exchange = s().exchange;
-    const managed = s().filterSync && exchange !== 'binance';
     function apply(next) {
       if (exchange !== s().exchange || JSON.stringify(base) !== JSON.stringify(s().filters)) {
         filters();
@@ -80,8 +72,8 @@ export function panels(context) {
       const active = el("div", null, "filter-active");
       base.forEach((c, i) => {
         const li = el("div", null, "filter-item");
-        li.append(el("span", describe(c)));
-        if (!managed) li.append(
+        li.append(
+          el("span", describe(c)),
           btn(
             "×",
             () => apply(base.filter((_, j) => i !== j)),
@@ -91,12 +83,8 @@ export function panels(context) {
         );
         active.append(li);
       });
-      if (!managed) active.append(btn("Clear all", () => apply([]), "clear-filters"));
+      active.append(btn("Clear all", () => apply([]), "clear-filters"));
       body.append(active);
-    }
-    if (managed) {
-      body.append(el("p","Managed on Binance"));
-      return;
     }
     const c = { metric: "change:1h", op: "gt", value: 0 };
     const atLimit = base.length >= cat.maxFilters;
@@ -244,7 +232,6 @@ export function panels(context) {
   };
   return {
     filters: toggle(filters, "filters"),
-    refreshFilters: () => { if(dialog.open && mode==="filters" && shownFilters!==filterState()) filters(); },
     columns: toggle(columns, "columns"),
     alerts: async () => {
       await alerts.open();

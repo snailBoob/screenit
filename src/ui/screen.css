@@ -153,10 +153,6 @@ svg {
   width: 16px;
   height: 16px;
 }
-.venue-bar [data-ex="okx"] svg {
-  width: 14px;
-  height: 14px;
-}
 #venue-select {
   display: none;
 }
@@ -503,10 +499,10 @@ small {
   min-height: 0;
   background: var(--bg);
 }
-.chartbox:is([data-venue="hyperliquid"], [data-venue="okx"]) {
+.chartbox[data-venue="hyperliquid"] {
   display: block;
 }
-.chartbox:is([data-venue="hyperliquid"], [data-venue="okx"]) .chart-toolbar {
+.chartbox[data-venue="hyperliquid"] .chart-toolbar {
   position: absolute;
   z-index: 2;
   top: 8px;
@@ -556,10 +552,10 @@ small {
   color: var(--text);
   background: var(--active);
 }
-.chartbox:is([data-venue="hyperliquid"], [data-venue="okx"]) .tabs {
+.chartbox[data-venue="hyperliquid"] .tabs {
   gap: 2px;
 }
-.chartbox:is([data-venue="hyperliquid"], [data-venue="okx"]) button {
+.chartbox[data-venue="hyperliquid"] button {
   font-size: 11px;
   line-height: 15px;
   padding: 2px 6px;
@@ -1137,11 +1133,9 @@ dialog[data-view="alerts"] .hint {
   margin-top: 6px;
   color: #ff806b;
 }
-#panel:not([data-view="filters"]) .filter-controls { display: none; }
-#panel[data-view="filters"] .dialog-head { gap:12px; }
+#panel:not([data-view="filters"]) #filter-switch { display: none; }
 #panel[data-view="filters"] h2 { flex: none; }
-.filter-controls { display:flex; align-items:center; gap:5px; margin-right:auto; }
-.filter-controls label { margin-left:7px; cursor:pointer; }
+#filter-switch { margin-left: 6px; margin-right: auto; }
 .tool b:not([hidden]) {
   /* Anchor the 14px square to the button's outer top-right corner. */
   left: calc(100% - 6px);

@@ -6,7 +6,6 @@ from pathlib import Path
 
 from src.contracts import EXCHANGES, INTERVALS, WINDOWS, metric_ttl
 from . import providers as api
-from . import okx
 from .metrics import STEP, pct
 from .rolling import MINUTE, KEY, owned
 from .candle_feed import CandleFeed
@@ -29,7 +28,6 @@ class MarketFeed:
         self.prices = {}
         self.context_anchors = {}
         self.hl_universes = {}
-        self.okx_funding = {}
         self.index = {v: set() for v in EXCHANGES}
         self.catalog = {}
         self.charts = {}
@@ -83,14 +81,6 @@ class MarketFeed:
                 prem = []
                 message = "Funding data is temporarily unavailable."
             rows = api.binance_rows(meta, tick, prem, periods)
-        elif exchange == "okx":
-            active = self.cached("okx", 60000, okx.instruments)
-            try:
-                interests = {r["instId"]:r for r in okx.get("public/open-interest", instType="SWAP")}
-            except (ValueError, OSError):
-                interests = {}
-                message = "Open interest is temporarily unavailable."
-            rows = okx.rows(active, interests, self.okx_funding)
         else:
             try:
                 dexes = self.cached(
@@ -214,14 +204,6 @@ class MarketFeed:
             m = r["metrics"]
             price = m["price"]
             qty = r["_qty"]
-            if venue=="okx" and qty is not None:
-                for w,t in zip(WINDOWS,keys):
-                    prior=values.get((s,t))
-                    if prior and prior[1]:
-                        m["oiChange:"+w]=pct(qty,prior[1])
-                        m["oiDelta:"+w]=(qty-prior[1])*price
-                        for stem in ("oiChange:","oiDelta:"):
-                            r["metricAt"][stem+w]=min(r["at"],r["metricAt"].get("oi",r["at"]))
             if venue=='hyperliquid':
                 minute=r['at']//MINUTE
                 for origin in (minute,minute+1):
@@ -251,7 +233,7 @@ class MarketFeed:
         price=row['metrics'].get('price');pt=row.get('metricAt',{}).get('price',row['at'])
         for k in KEY.values():
             if k['correlation'] in values:times[k['correlation']]=paired_at
-            if k['changeUsd'] in WINDOW_KEYS[venue] and price and -30000<=now-pt<=120000 and k['change'] in source:
+            if price and -30000<=now-pt<=120000 and k['change'] in source:
                 values[k['changeUsd']]=price*source[k['change']]/100;times[k['changeUsd']]=min(at,pt)
         if venue=='hyperliquid':
             anchor=self.context_anchors.get((row['symbol'],pt//MINUTE));obs=row.get('metricAt',{});oi=row['metrics'].get('oi');dt=obs.get('volume:1d',row['at'])
@@ -349,7 +331,7 @@ class MarketFeed:
                 if v=='binance' and 'price' in metrics:self.prices[s]=(metrics['price'],stamp)
                 clean[s]=(stamp,{k:x for k,x in metrics.items() if k not in WINDOW_KEYS[v]})
             publish(v,clean)
-        start(self.hl_universes,self.done,forward,lambda:self.history_symbols("okx"),self.okx_funding)
+        start(self.hl_universes,self.done,forward)
 
     def close(self):
         self.done.set()

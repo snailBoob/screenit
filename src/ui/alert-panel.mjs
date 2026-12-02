@@ -1,5 +1,5 @@
 import { $, el, btn, select, input, line } from "./elements.mjs";
-import { api, displaySymbol, venueName } from "./model.mjs";
+import { api } from "./model.mjs";
 import {
   conditionFields,
   describe,
@@ -135,7 +135,7 @@ export function alertPanel({ cat, s, set, rows, count, toast }) {
             ),
           ),
           el("p", e.message, "break"),
-          el("small", venueName[e.exchange] + ' · ' + new Date(e.at).toLocaleString("en-US")),
+          el("small", (e.exchange === 'binance' ? 'Binance' : 'Hyperliquid') + ' · ' + new Date(e.at).toLocaleString("en-US")),
         );
         list.append(n);
       }
@@ -150,10 +150,10 @@ export function alertPanel({ cat, s, set, rows, count, toast }) {
       top.append(
         el(
           "span",
-          {binance:"BIN",okx:"OKX",hyperliquid:"HL"}[r.exchange],
+          r.exchange === "binance" ? "BIN" : "HL",
           "exchange-badge " + r.exchange,
         ),
-        el("strong", r.symbol ? displaySymbol(r.exchange,r.symbol) : "All symbols"),
+        el("strong", r.symbol || "All symbols"),
       );
       if (r.name) top.append(el("span", r.name, "custom-name"));
       text.append(
@@ -335,7 +335,6 @@ export function alertPanel({ cat, s, set, rows, count, toast }) {
     const exchange = el("div", null, "exchange-pick");
     for (const [id, title] of [
       ["binance", "Binance"],
-      ["okx", "OKX"],
       ["hyperliquid", "Hyperliquid"],
     ]) {
       const b = btn(
@@ -375,7 +374,7 @@ export function alertPanel({ cat, s, set, rows, count, toast }) {
     search.autocomplete = "off";
     for (const sym of symbols)
       tags.append(
-        el("span", displaySymbol(r.exchange,sym)),
+        el("span", sym),
         btn(
           "×",
           () => {
@@ -384,7 +383,7 @@ export function alertPanel({ cat, s, set, rows, count, toast }) {
             saveEdit();
           },
           "",
-          "Remove " + displaySymbol(r.exchange,sym),
+          "Remove " + sym,
         ),
       );
     const pick = (sym) => {
@@ -397,9 +396,9 @@ export function alertPanel({ cat, s, set, rows, count, toast }) {
       const q = search.value.trim().toUpperCase();
       if (!q) return;
       for (const sym of assets
-        .filter((x) => !symbols.includes(x) && (x.toUpperCase().includes(q) || displaySymbol(r.exchange,x).toUpperCase().includes(q)))
+        .filter((x) => !symbols.includes(x) && x.toUpperCase().includes(q))
         .slice(0, 20)) {
-        const b = btn(displaySymbol(r.exchange,sym), () => pick(sym));
+        const b = btn(sym, () => pick(sym));
         b.onmousedown = (e) => e.preventDefault();
         suggest.append(b);
       }
@@ -446,7 +445,7 @@ export function alertPanel({ cat, s, set, rows, count, toast }) {
         symbols.length === 0
           ? "All symbols"
           : symbols.length === 1
-            ? displaySymbol(r.exchange,symbols[0])
+            ? symbols[0]
             : `${symbols.length} symbols`;
       preview.replaceChildren(el("span", `Triggers when (${scope}):`));
       r.groups.forEach((g, i) =>

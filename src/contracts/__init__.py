@@ -2,7 +2,7 @@
 
 WINDOWS = {"5m": 5, "15m": 15, "1h": 60, "4h": 240, "8h": 480, "12h": 720, "1d": 1440}
 INTERVALS = ["1m", "5m", "15m", "1h", "4h", "1d"]
-EXCHANGES = ["binance", "okx", "hyperliquid"]
+EXCHANGES = ["binance", "hyperliquid"]
 CORE = {"price": ("Price", "usd"), "oi": ("Open interest", "usd"), "funding": ("Funding / hour", "pct"), "rvol": ("Relative volume", "ratio"), "mcap": ("Market cap", "usd")}
 SERIES = {"change": ("Price change", "pct"), "changeUsd": ("Price change $", "usd"), "volume": ("Volume", "usd"), "trades": ("Trades", "count"), "volatility": ("Volatility", "pct"), "oiChange": ("OI change", "pct"), "oiDelta": ("Open interest Δ$", "usd"), "volumeDelta": ("Buy/sell delta", "usd"), "volChange": ("Volume change", "pct"), "volChangeUsd": ("Volume change $", "usd"), "correlation": ("BTC correlation", "corr")}
 def metric_ttl(key, explicit=True):
@@ -24,4 +24,4 @@ def catalog():
 
 
 def defaults():
-    return {"exchange": "binance", "columns": DEFAULT_COLUMNS.copy(), "sort": {"key": "volume:1d", "dir": "desc"}, "favorites": [], "favoritesOnly": False, "filters": [], "okxFilters": [], "hyperliquidFilters": [], "filterSync": False, "filtersEnabled": True, "okxFiltersEnabled": True, "hyperliquidFiltersEnabled": True, "theme": "dark", "chartInterval": "15m", "search": "", "browserNotifications": False}
+    return {"exchange": "binance", "columns": DEFAULT_COLUMNS.copy(), "sort": {"key": "volume:1d", "dir": "desc"}, "favorites": [], "favoritesOnly": False, "filters": [], "hyperliquidFilters": [], "filtersEnabled": True, "hyperliquidFiltersEnabled": True, "theme": "dark", "chartInterval": "15m", "search": "", "browserNotifications": False}

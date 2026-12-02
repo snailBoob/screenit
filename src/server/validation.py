@@ -45,7 +45,7 @@ def settings(s):
     require(s["exchange"] in EXCHANGES and s["chartInterval"] in INTERVALS)
     require(short(s["search"]) and type(s["favoritesOnly"]) is bool)
     require(type(s['browserNotifications']) is bool)
-    require(all(type(s[key]) is bool for key in ('filterSync','filtersEnabled','okxFiltersEnabled','hyperliquidFiltersEnabled')))
+    require(all(type(s[key]) is bool for key in ('filtersEnabled', 'hyperliquidFiltersEnabled')))
     cols = s["columns"]
     allowed = METRICS | {"trend", "symbol"}
     require(
@@ -75,7 +75,7 @@ def settings(s):
         )
         and len(set(fav)) == len(fav)
     )
-    for key in ('filters','okxFilters','hyperliquidFilters'):
+    for key in ('filters','hyperliquidFilters'):
         require(isinstance(s[key], list))
         require(len(s[key]) <= MAX_FILTERS, f"Maximum {MAX_FILTERS} filters per exchange.")
         for c in s[key]:

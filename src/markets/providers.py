@@ -155,9 +155,6 @@ def fetch_bars(exchange, symbol, interval, count, before=None):
             )
             for x in data
         ]
-    elif exchange == "okx":
-        from .okx import candles
-        bars = candles(symbol, interval, count, before)
     else:
         end = now() if before is None else before - 1
         step = MS[interval]

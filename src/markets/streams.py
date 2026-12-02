@@ -57,15 +57,6 @@ def consume(venue, universes, stop, publish):
         stop.wait(delay);delay=min(delay*2,30)
 
 
-def start(universes,stop,publish,okx_symbols,okx_funding):
-    from .okx import quote_stream
-    def okx_worker():
-        while not stop.is_set():
-            try:
-                quote_stream(okx_symbols,okx_funding,stop,publish)
-            except Exception as exc:
-                logging.getLogger(__name__).warning("OKX quotes reconnecting (%s)",type(exc).__name__)
-            stop.wait(5)
-    threading.Thread(target=okx_worker,name="quotes-okx",daemon=True).start()
+def start(universes,stop,publish):
     for venue in URLS:
         threading.Thread(target=consume,args=(venue,universes,stop,publish),name='quotes-'+venue,daemon=True).start()

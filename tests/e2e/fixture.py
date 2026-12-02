@@ -20,7 +20,7 @@ class Feed:
         stamp = now()
         price = float(self.price.read_text())
         native = (
-            {"binance":["BTCUSDT","ETHUSDT"],"okx":["BTC-USDT-SWAP","ETH-USDT-SWAP"],"hyperliquid":["BTC","xyz:NVDA"]}[exchange]
+            ["BTCUSDT", "ETHUSDT"] if exchange == "binance" else ["BTC", "xyz:NVDA"]
         )
         rows = [
             dict(

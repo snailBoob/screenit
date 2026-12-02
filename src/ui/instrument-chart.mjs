@@ -1,5 +1,4 @@
 import { btn, el } from "./elements.mjs";
-import { displaySymbol } from "./model.mjs";
 
 const PAGE = 499;
 const up = "#00ff9c",
@@ -60,7 +59,7 @@ export class InstrumentChart {
     this.host.setAttribute("role", "img");
     this.host.setAttribute(
       "aria-label",
-      `${displaySymbol(exchange,symbol)} candlestick chart, interval ${interval}`,
+      `${symbol} candlestick chart, interval ${interval}`,
     );
     this.box.append(this.status,this.host);
     this.surface = el("div");
@@ -188,8 +187,7 @@ export class InstrumentChart {
     this.loading = true;
     try {
       const initial = this.data.length === 0,
-        depth = this.params.exchange === "okx" ? 100 : ({'15m':2881,'5m':2017,'1m':721}[this.params.interval]??PAGE),
-        bars = await this.page(initial ? depth : 4);
+        bars = await this.page(initial ? ({'15m':2881,'5m':2017,'1m':721}[this.params.interval]??PAGE) : 4);
       if (this.abort.signal.aborted) return;
       if (!bars.length) {
         this.status.textContent = "No candle data available.";
