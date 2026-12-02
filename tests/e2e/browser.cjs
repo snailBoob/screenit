@@ -58,6 +58,14 @@ async function tab(width, height) {
   let [ctx, p] = await tab(1440, 900);
   await p.getByRole("button", { name: "Chart BTCUSDT" }).waitFor();
   assert.equal(await p.locator("html").getAttribute("lang"), "en");
+  const trends = await p.evaluate(async () => {
+    const { spark } = await import('/charts.mjs');
+    return [[1,2,null,3,4], [4,3,null,2,1], [1,2,1], [null,1,2], [1,2,null]].map(points => {
+      const line = spark(points);
+      return [line.getAttribute('class'), line.querySelector('path').getAttribute('d').match(/M/g).length];
+    });
+  });
+  assert.deepEqual(trends, [['spark pos',2], ['spark neg',2], ['spark neutral',1], ['spark neutral',1], ['spark neutral',1]]);
   const chromeColor = () => p.locator('meta[name="theme-color"]').getAttribute('content');
   assert.equal(await chromeColor(),'#07111f');
   await p.locator('#theme').click();

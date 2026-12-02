@@ -4,9 +4,12 @@ export function spark(series) {
   if (vals.length < 2) return el("span", "—", "missing");
   const lo = Math.min(...vals),
     range = Math.max(...vals) - lo || 1;
+  const first = series[0], lastPrice = series.at(-1);
+  const direction = !Number.isFinite(first) || !Number.isFinite(lastPrice) || first === lastPrice
+    ? 'neutral' : lastPrice > first ? 'pos' : 'neg';
   const image = svg("svg", {
     viewBox: "0 0 76 23",
-    class: 'spark ' + (vals.length !== series.length || vals.at(-1) === vals[0] ? 'neutral' : vals.at(-1) > vals[0] ? 'pos' : 'neg'),
+    class: 'spark ' + direction,
     role: "img",
     "aria-label": `24-hour trend, ${vals.length} observations`,
   });
