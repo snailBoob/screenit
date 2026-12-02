@@ -372,7 +372,11 @@ function render() {
     list = snap?.rows || [],
     {rows:filtered,waiting} = displayRows(list, conf.filtersEnabled ? conf : {...conf, filters: []});
   const theme=conf.theme??'dark', effective=theme==='system'?(scheme.matches?'light':'dark'):theme;
-  if(document.documentElement.dataset.theme!==effective){document.documentElement.dataset.theme=effective;chart?.destroy();chart=null;}
+  if(document.documentElement.dataset.theme!==effective){
+    document.documentElement.dataset.theme=effective;
+    $('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    chart?.destroy();chart=null;
+  }
   const themeButton=$('#theme');
   if(themeButton.dataset.mode!==theme){themeButton.dataset.mode=theme;themeButton.querySelector('use').setAttribute('href',`/icons.svg#theme-${theme}`);}
   themeButton.title=`Theme: ${theme}. Switch to ${nextTheme[theme]}`;
