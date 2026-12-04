@@ -54,7 +54,7 @@ async function tab(width, height) {
 }
 (async () => {
   await fixture();
-  b = await chromium.launch({ headless: true });
+  b = await chromium.launch({ headless: true, args: ["--autoplay-policy=no-user-gesture-required"] });
   let [ctx, p] = await tab(1440, 900);
   await p.getByRole("button", { name: "Chart BTCUSDT" }).waitFor();
   assert.equal(await p.locator("html").getAttribute("lang"), "en");
@@ -317,6 +317,25 @@ async function tab(width, height) {
       path: path.join(process.env.SCREENIT_SHOTS, "desktop.png"),
     });
   }
+  await p.close();
+  const reopened = await ctx.newPage();
+  await reopened.addInitScript(() => {
+    window.alertTones = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      window.alertTones.push([this.frequency.value, this.context.state, navigator.userActivation.hasBeenActive]);
+      return start.apply(this, args);
+    };
+  });
+  let historyReads = 0;
+  await reopened.route("**/api/history", route => {
+    const old = { id: 1, sound: "bell" };
+    const events = historyReads++ ? [{ id: 2, sound: "ding" }, old] : [old];
+    return route.fulfill({ json: { events } });
+  });
+  await reopened.goto(base);
+  await until(() => historyReads >= 3, "new alert history processed after reopening", 25000);
+  assert.deepEqual(await reopened.evaluate(() => window.alertTones), [[1047, "running", false]], "only the new alert sounds without interaction");
   await ctx.close();
   await delay(420);
   fs.writeFileSync(price + ".next", "120");

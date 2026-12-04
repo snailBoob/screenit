@@ -32,6 +32,7 @@ export function alertPanel({ cat, s, set, rows, count, toast }) {
     form = $("#alert-form"),
     list = $("#alert-list"),
     notify = $("#alert-notifications");
+  unlock();
   document.addEventListener("pointerdown", unlock, { once: true });
   let tab = "active",
     rules = [],
