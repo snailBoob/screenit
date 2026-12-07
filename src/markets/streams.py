@@ -31,13 +31,22 @@ def quotes(venue, packet, universes, stamp):
     return result
 
 
-def consume(venue, universes, stop, publish):
+def open_text_stream(url, timeout):
     from websocket import create_connection
+
+    sock = create_connection(url, timeout=timeout, suppress_origin=True)
+    # recv() strictly decodes assembled text. Skip only its redundant Python
+    # pre-scan; the frame buffer still validates control frames and close reasons.
+    sock.cont_frame.skip_utf8_validation = True
+    return sock
+
+
+def consume(venue, universes, stop, publish):
     delay=1
     while not stop.is_set():
         sock=None
         try:
-            sock=create_connection(URLS[venue],timeout=10,suppress_origin=True)
+            sock=open_text_stream(URLS[venue],timeout=10)
             if venue=='hyperliquid':
                 sock.settimeout(70)
                 sock.send(json.dumps({'method':'subscribe','subscription':{'type':'allDexsAssetCtxs'}}))

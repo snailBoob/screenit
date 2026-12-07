@@ -5,7 +5,7 @@ on:
       tag:
         description: Published release tag
         required: true
-        default: v1.1.11
+        default: v1.1.12
   release:
     types: [published]
 permissions:

@@ -13,6 +13,7 @@ from urllib.error import HTTPError
 
 from . import providers as api
 from .rolling import DAY, MINUTE, MinuteSeries
+from .streams import open_text_stream
 
 LOG = logging.getLogger(__name__)
 
@@ -222,8 +223,6 @@ class CandleFeed:
                 missing -= n
 
     def stream(self):
-        from websocket import create_connection
-
         delay = 1
         while not self.stop.is_set():
             symbols = sorted(self.symbols())
@@ -239,7 +238,7 @@ class CandleFeed:
                     if self.bn
                     else "wss://api.hyperliquid.xyz/ws"
                 )
-                sock = create_connection(url, timeout=30, suppress_origin=True)
+                sock = open_text_stream(url, timeout=30)
                 def subscribe(symbols, add):
                   if self.bn:
                     for i in range(0, len(symbols), 150):
