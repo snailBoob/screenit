@@ -55,6 +55,21 @@ async function tab(width, height) {
 (async () => {
   await fixture();
   b = await chromium.launch({ headless: true, args: ["--autoplay-policy=no-user-gesture-required"] });
+  // An open stream can deliver deltas before a usable initial snapshot.
+  const stalled = await b.newPage();
+  await stalled.addInitScript(() => {
+    window.EventSource = class extends EventSource {
+      addEventListener(name, ...args) {
+        if (name !== 'snapshot') super.addEventListener(name, ...args);
+      }
+    };
+  });
+  await stalled.goto(base);
+  await stalled.getByRole('button', {name:'Chart BTCUSDT'}).waitFor({timeout:8500});
+  const resumed = stalled.waitForResponse(r => r.url().endsWith('/api/market?exchange=binance'), {timeout:8500});
+  await stalled.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await resumed;
+  await stalled.close();
   let [ctx, p] = await tab(1440, 900);
   await p.getByRole("button", { name: "Chart BTCUSDT" }).waitFor();
   assert.equal(await p.locator("html").getAttribute("lang"), "en");

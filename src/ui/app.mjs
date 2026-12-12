@@ -22,6 +22,7 @@ let w,
   venue = "",
   snap,
   channel,
+  snapshotTimer,
   marketSeq = 0,
   expanded = null,
   chart = null,
@@ -80,6 +81,8 @@ async function market() {
     const next = await api("market?exchange=" + ex);
     if (id !== marketSeq || ex !== s().exchange) return;
     snap = next;
+    requestRender();
+    return !!next.rows?.length;
   } catch {
     if (id !== marketSeq) return;
     snap = {
@@ -107,6 +110,7 @@ function set(ch) {
   } else w.set(ch);
 }
 function follow(ex) {
+  clearTimeout(snapshotTimer);
   channel?.close();
   channel = null;
   ++marketSeq;
@@ -119,14 +123,33 @@ function follow(ex) {
   const source = (channel = new EventSource(
     "/api/market/stream?exchange=" + encodeURIComponent(ex),
   ));
+  // OPEN only confirms the connection. Deltas cannot populate an empty table
+  // and must not invalidate an in-flight recovery request.
+  let ready = false;
+  async function recover() {
+    if (source !== channel || document.hidden || ready) return;
+    const loaded = await market();
+    if (source !== channel || document.hidden || ready) return;
+    if (loaded) {
+      ready = true;
+      snapshotTimer = null;
+    }
+    else snapshotTimer = setTimeout(recover, 5000);
+  }
+  snapshotTimer = setTimeout(recover, 5000);
   source.addEventListener("snapshot", (event) => {
     if (source !== channel) return;
+    const next = JSON.parse(event.data);
+    if (!next.rows?.length) return;
+    ready = true;
+    clearTimeout(snapshotTimer);
+    snapshotTimer = null;
     ++marketSeq;
-    snap = JSON.parse(event.data);
+    snap = next;
     requestRender();
   });
   source.addEventListener("quotes", (event) => {
-    if (source !== channel || !snap?.rows) return;
+    if (source !== channel || !ready) return;
     ++marketSeq;
     const { quotes, ...state } = JSON.parse(event.data);
     for (const row of snap.rows) {
@@ -147,7 +170,7 @@ function follow(ex) {
     requestRender();
   });
   source.addEventListener('windows', (event) => {
-    if (source !== channel || !snap?.rows) return;
+    if (source !== channel || !ready) return;
     ++marketSeq;
     const {windows,fiveReady}=JSON.parse(event.data);
     for (const row of snap.rows) {
@@ -587,7 +610,7 @@ async function refresh() {
   refreshing = true;
   try {
     await Promise.allSettled([
-      channel && channel.readyState === EventSource.CONNECTING ? market() : Promise.resolve(),
+      channel && !snapshotTimer && channel.readyState === EventSource.CONNECTING ? market() : Promise.resolve(),
       api("settings").then((d) => w.receive(d)),
       dialogs.poll(),
     ]);
